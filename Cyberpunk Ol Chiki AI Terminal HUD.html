@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JAC EXPERT // CYBERPUNK HUD TERMINAL</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cyber Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #020617;
+            color: #00ff66;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Neon Shadows & Glow Effects */
+        .neon-border-green {
+            box-shadow: 0 0 10px rgba(0, 255, 102, 0.3), inset 0 0 10px rgba(0, 255, 102, 0.15);
+            border: 1px solid #00ff66;
+        }
+        .neon-border-cyan {
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3), inset 0 0 10px rgba(0, 240, 255, 0.15);
+            border: 1px solid #00f0ff;
+        }
+        .neon-border-red {
+            box-shadow: 0 0 12px rgba(255, 0, 85, 0.4), inset 0 0 10px rgba(255, 0, 85, 0.2);
+            border: 1px solid #ff0055;
+        }
+        .neon-text-green {
+            text-shadow: 0 0 6px #00ff66, 0 0 12px #00ff66;
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 6px #00f0ff, 0 0 12px #00f0ff;
+        }
+        .neon-text-red {
+            text-shadow: 0 0 6px #ff0055, 0 0 12px #ff0055;
+        }
+        /* CRT Scanlines Overlay */
+        .crt-scanlines {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+        /* Matrix Rain Canvas Positioning */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            opacity: 0.28;
+        }
+        /* Custom Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff66;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen text-emerald-400">
+
+    <!-- Matrix Background Rain -->
+    <canvas id="matrixCanvas"></canvas>
+
+    <!-- CRT Visual Scanline Layer -->
+    <div class="crt-scanlines fixed inset-0 z-10"></div>
+
+    <!-- Main Outer Container -->
+    <div id="mainUI" class="relative z-20 flex flex-col justify-between min-h-screen p-2 md:p-4 gap-3 max-w-[1600px] mx-auto transition-all duration-300">
+        
+        <!-- TOP HEADER BAR -->
+        <header class="bg-slate-950/90 backdrop-blur-md p-3 rounded-lg neon-border-green flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-ping"></div>
+                <div>
+                    <h1 class="orbitron text-lg md:text-2xl font-black text-emerald-400 tracking-wider neon-text-green flex items-center gap-2">
+                        <i class="fa-solid fa-terminal text-cyan-400"></i> JAC EXPERT SYSTEM ONLINE
+                    </h1>
+                    <p class="text-[10px] md:text-xs text-emerald-600 font-mono">OPERATOR: SUMIT HEMBRAM // ITI ELECTRICAL CORE</p>
+                </div>
+            </div>
+
+            <!-- Status Badges -->
+            <div class="flex flex-wrap items-center gap-2 md:gap-4 text-xs font-mono">
+                <span class="bg-emerald-950/80 text-emerald-400 px-2.5 py-1 rounded border border-emerald-500/50 flex items-center gap-1.5">
+                    <i class="fa-solid fa-lock text-cyan-400"></i> STATUS: ENCRYPTED
+                </span>
+                <span class="bg-cyan-950/80 text-cyan-400 px-2.5 py-1 rounded border border-cyan-500/50 flex items-center gap-1.5">
+                    <i class="fa-solid fa-brain text-emerald-400"></i> NEURAL LINK ACTIVE
+                </span>
+                <span id="fpsDisplay" class="bg-slate-900 text-yellow-400 px-2.5 py-1 rounded border border-yellow-500/40">
+                    FPS: 60
+                </span>
+                <span id="clockDisplay" class="bg-slate-900 text-emerald-300 px-2.5 py-1 rounded border border-emerald-800 font-bold">
+                    00:00:00
+                </span>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT WORKSPACE -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-grow">
+            
+            <!-- LEFT SIDEBAR: LIVE SYSTEM DIAGNOSTICS -->
+            <aside class="lg:col-span-3 flex flex-col gap-3">
+                
+                <!-- Metrics Panel -->
+                <div class="bg-slate-950/90 backdrop-blur-md p-3.5 rounded-lg neon-border-green space-y-3">
+                    <div class="flex justify-between items-center border-b border-emerald-900/80 pb-1.5">
+                        <span class="orbitron text-xs md:text-sm text-cyan-400 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-microchip"></i> LIVE DIAGNOSTICS
+                        </span>
+                        <span class="text-[10px] text-gray-500 animate-pulse">● FEED ACTIVE</span>
+                    </div>
+
+                    <!-- CPU Frequencies -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-emerald-500">CPU CORE FREQUENCY</span>
+                            <span id="cpuVal" class="font-bold text-emerald-300">4.20 GHz</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-emerald-900">
+                            <div id="cpuBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 58%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- RAM Usage -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-cyan-500">RAM ALLOCATION</span>
+                            <span id="ramVal" class="font-bold text-cyan-300">11.8 GB / 16 GB</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-cyan-900">
+                            <div id="ramBar" class="bg-cyan-500 h-full transition-all duration-300" style="width: 73%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Quantum Memory Allocation -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-purple-400">QUANTUM MEMORY</span>
+                            <span id="quantumVal" class="font-bold text-purple-300">89.4%</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-purple-900">
+                            <div id="quantumBar" class="bg-purple-500 h-full transition-all duration-300" style="width: 89%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Network Speed Indicators -->
+                    <div class="pt-2 border-t border-emerald-900/60 grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-slate-900/80 p-2 rounded border border-emerald-900">
+                            <div class="text-[10px] text-gray-400">UPLOAD</div>
+                            <div id="netUp" class="text-xs font-bold text-emerald-400">142.8 MB/s</div>
+                        </div>
+                        <div class="bg-slate-900/80 p-2 rounded border border-emerald-900">
+                            <div class="text-[10px] text-gray-400">DOWNLOAD</div>
+                            <div id="netDown" class="text-xs font-bold text-cyan-400">890.5 MB/s</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ol Chiki Security Glyph Matrix -->
+                <div class="bg-slate-950/90 backdrop-blur-md p-3.5 rounded-lg neon-border-cyan flex-grow flex flex-col justify-between">
+                    <div class="flex justify-between items-center border-b border-cyan-900/80 pb-1.5">
+                        <span class="orbitron text-xs text-cyan-400 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved"></i> OL CHIKI ENCRYPTION
+                        </span>
+                    </div>
+
+                    <div id="glyphContainer" class="grid grid-cols-4 gap-1.5 my-3 text-center">
+                        <!-- Dynamic Ol Chiki Characters Inserted Here -->
+                    </div>
+
+                    <div class="bg-cyan-950/30 p-2 rounded border border-cyan-900 text-[11px] text-cyan-400/80 text-center font-mono">
+                        [ ᱫᱩᱞᱟᱹᱲ • ᱡᱤᱣᱤ • ᱥᱟᱹᱨᱤ • ᱠᱩᱠᱢᱩ ]
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- CENTER CONSOLE: AUDIO WAVEFORM & TERMINAL SCREEN -->
+            <main class="lg:col-span-6 flex flex-col gap-3">
+                <div class="bg-slate-950/95 backdrop-blur-md p-4 rounded-lg neon-border-green flex-grow flex flex-col justify-between min-h-[420px]">
+                    
+                    <!-- Terminal Top Header -->
+                    <div class="flex justify-between items-center border-b border-emerald-900/80 pb-2 mb-2">
+                        <span class="orbitron text-xs md:text-sm text-emerald-400 font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-code"></i> AI CORE CONSOLE STREAM
+                        </span>
+                        <span class="text-[10px] text-cyan-400 animate-pulse font-mono">● SYNAPSE VOICE ENGINE</span>
+                    </div>
+
+                    <!-- Audio Waveform Visualizer Screen -->
+                    <div class="bg-black/80 p-2 rounded border border-emerald-900/80 mb-3">
+                        <div class="flex justify-between items-center text-[10px] text-gray-400 mb-1">
+                            <span>AUDIO WAVEFORM FREQUENCY</span>
+                            <span id="visModeText" class="text-emerald-400 font-bold">SYNAPSE ACTIVE</span>
+                        </div>
+                        <canvas id="visualizerCanvas" class="w-full h-14 rounded"></canvas>
+                    </div>
+
+                    <!-- Live Terminal Output Screen -->
+                    <div id="terminalScreen" class="flex-grow overflow-y-auto space-y-2 text-xs md:text-sm font-mono p-3 bg-black/60 rounded border border-emerald-950 max-h-[300px] leading-relaxed">
+                        <p class="text-emerald-600">[BOOTLOG] Initializing JAC EXPERT Neural Interface v4.09...</p>
+                        <p class="text-emerald-600">[BOOTLOG] Loading Operator Memory: Sumit Hembram | ITI Electrical Core.</p>
+                        <p class="text-cyan-400">[SYSTEM] Ol Chiki Cryptographic Protocol Synchronized successfully.</p>
+                        <p class="text-yellow-400 font-bold">[AI-ASSISTANT]: "Namaste Sumit! Main tumhara Custom AI Terminal Hoon. Bolie vlog ke liye kya execution karna hai?"</p>
+                    </div>
+
+                    <!-- Terminal Bottom Input Line -->
+                    <div class="mt-3 pt-2 border-t border-emerald-900/60 flex items-center space-x-2">
+                        <span class="text-emerald-400 font-bold text-sm pl-1">&gt;_</span>
+                        <input type="text" id="commandInput" placeholder="> TYPE COMMAND OR CHAT WITH AI..." 
+                            class="w-full bg-transparent text-emerald-300 placeholder-emerald-800 text-xs md:text-sm focus:outline-none font-mono">
+                        <button onclick="handleUserCommand()" class="bg-emerald-600 hover:bg-emerald-500 text-black font-bold px-3 py-1.5 rounded text-xs transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-play"></i> EXEC
+                        </button>
+                    </div>
+
+                </div>
+            </main>
+
+            <!-- RIGHT SIDEBAR: QUICK ACTION CONTROL PANEL -->
+            <aside class="lg:col-span-3 flex flex-col gap-3">
+                <div class="bg-slate-950/90 backdrop-blur-md p-3.5 rounded-lg neon-border-green flex-grow flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center border-b border-emerald-900/80 pb-2 mb-3">
+                            <span class="orbitron text-xs md:text-sm text-emerald-400 font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-sliders"></i> QUICK CONTROLS
+                            </span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="space-y-2.5">
+                            <button onclick="triggerOverride()" class="w-full bg-red-950/80 hover:bg-red-900 text-red-400 p-2.5 rounded border border-red-500/60 text-xs font-bold transition-all flex items-center justify-between group">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-triangle-exclamation text-red-500 group-hover:animate-bounce"></i> OVERRIDE
+                                </span>
+                                <span class="text-[10px] bg-red-900/60 px-1.5 py-0.5 rounded">MAX SECURITY</span>
+                            </button>
+
+                            <button onclick="triggerMatrixBoost()" class="w-full bg-emerald-950/80 hover:bg-emerald-900 text-emerald-400 p-2.5 rounded border border-emerald-500/60 text-xs font-bold transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-bolt text-emerald-400"></i> MATRIX MODE
+                                </span>
+                                <span class="text-[10px] bg-emerald-900/60 px-1.5 py-0.5 rounded">BOOST RAIN</span>
+                            </button>
+
+                            <button onclick="triggerNeuralTest()" class="w-full bg-cyan-950/80 hover:bg-cyan-900 text-cyan-400 p-2.5 rounded border border-cyan-500/60 text-xs font-bold transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-wave-square text-cyan-400"></i> SYNAPSE TEST
+                                </span>
+                                <span class="text-[10px] bg-cyan-900/60 px-1.5 py-0.5 rounded">AUDIO WAVE</span>
+                            </button>
+
+                            <button onclick="triggerPurge()" class="w-full bg-slate-900 hover:bg-slate-800 text-yellow-400 p-2.5 rounded border border-yellow-500/50 text-xs font-bold transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-broom text-yellow-400"></i> SYSTEM PURGE
+                                </span>
+                                <span class="text-[10px] bg-yellow-900/40 px-1.5 py-0.5 rounded">CLEAR LOG</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Channel Goals Panel -->
+                    <div class="mt-4 p-2.5 bg-black/60 rounded border border-emerald-900/80 space-y-1 text-xs">
+                        <div class="text-gray-400 text-[10px]">JAC EXPERT OBJECTIVE</div>
+                        <div class="flex justify-between font-bold text-emerald-400">
+                            <span>TARGET:</span>
+                            <span>1000 SUBS / 4000 HRS</span>
+                        </div>
+                        <div class="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden border border-emerald-900">
+                            <div class="bg-emerald-400 h-full" style="width: 45%;"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </aside>
+
+        </div>
+
+        <!-- FOOTER BAR -->
+        <footer class="bg-slate-950/90 backdrop-blur-md p-2 rounded-lg border border-emerald-950 text-center text-[10px] text-gray-500 flex flex-wrap justify-between items-center px-4">
+            <div>JAC EXPERT CYBERPUNK TERMINAL // VLOG INTEGRATION MODULE</div>
+            <div class="text-emerald-500 font-mono">STATUS: HIGH-PERFORMANCE RUNTIME</div>
+        </footer>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. OL CHIKI MATRIX RAIN EFFECT
+        // -------------------------------------------------------------
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Official Ol Chiki Character Set
+        const olChikiChars = 'ᱚᱛᱜᱝᱞᱟᱠᱡᱢᱣᱤᱯᱷᱵᱲ᱐᱑᱒᱓᱔᱕᱖᱗᱘᱙ᱥᱦᱧᱨᱩᱪᱫᱬᱭᱮᱯᱰᱱᱲᱴᱵᱶᱷᱸᱹᱺᱻᱼᱽ';
+        const fontSize = 16;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = Array(columns).fill(1);
+        let rainSpeed = 40;
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00ff66';
+            ctx.font = fontSize + 'px "Share Tech Mono", monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const char = olChikiChars.charAt(Math.floor(Math.random() * olChikiChars.length));
+                const x = i * fontSize;
+                const y = drops[i] * fontSize;
+
+                ctx.fillText(char, x, y);
+
+                if (y > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        let matrixInterval = setInterval(drawMatrix, rainSpeed);
+
+        // -------------------------------------------------------------
+        // 2. LIVE CLOCK & FPS COUNTER
+        // -------------------------------------------------------------
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('clockDisplay').innerText = timeStr;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        let frameCount = 0;
+        let lastTime = performance.now();
+        function calculateFPS() {
+            const now = performance.now();
+            frameCount++;
+            if (now - lastTime >= 1000) {
+                document.getElementById('fpsDisplay').innerText = `FPS: ${frameCount}`;
+                frameCount = 0;
+                lastTime = now;
+            }
+            requestAnimationFrame(calculateFPS);
+        }
+        requestAnimationFrame(calculateFPS);
+
+        // -------------------------------------------------------------
+        // 3. DYNAMIC SYSTEM DIAGNOSTICS (CPU, RAM, NETWORK)
+        // -------------------------------------------------------------
+        setInterval(() => {
+            const cpu = (Math.random() * 2 + 3.2).toFixed(2);
+            const cpuPercent = Math.floor((cpu / 5.0) * 100);
+            document.getElementById('cpuVal').innerText = `${cpu} GHz`;
+            document.getElementById('cpuBar').style.width = `${cpuPercent}%`;
+
+            const ramGB = (Math.random() * 3 + 10.5).toFixed(1);
+            const ramPercent = Math.floor((ramGB / 16.0) * 100);
+            document.getElementById('ramVal').innerText = `${ramGB} GB / 16 GB`;
+            document.getElementById('ramBar').style.width = `${ramPercent}%`;
+
+            const qMem = (Math.random() * 10 + 85).toFixed(1);
+            document.getElementById('quantumVal').innerText = `${qMem}%`;
+            document.getElementById('quantumBar').style.width = `${qMem}%`;
+
+            document.getElementById('netUp').innerText = `${(Math.random() * 50 + 120).toFixed(1)} MB/s`;
+            document.getElementById('netDown').innerText = `${(Math.random() * 200 + 750).toFixed(1)} MB/s`;
+        }, 1800);
+
+        // -------------------------------------------------------------
+        // 4. OL CHIKI SECURITY GLYPH DISPLAY
+        // -------------------------------------------------------------
+        const glyphContainer = document.getElementById('glyphContainer');
+        const sampleGlyphs = ['ᱚ', 'ᱛ', 'ᱜ', 'ᱝ', 'ᱞ', 'ᱠ', 'ᱡ', 'ᱢ', 'ᱣ', 'ᱤ', 'ᱥ', 'ᱦ'];
+        
+        sampleGlyphs.forEach(g => {
+            const box = document.createElement('div');
+            box.className = 'bg-black/60 border border-cyan-900/60 rounded p-1.5 text-cyan-400 font-bold text-base neon-border-cyan hover:scale-105 transition-all cursor-pointer';
+            box.innerText = g;
+            glyphContainer.appendChild(box);
+        });
+
+        // -------------------------------------------------------------
+        // 5. AUDIO WAVEFORM VISUALIZER
+        // -------------------------------------------------------------
+        const visCanvas = document.getElementById('visualizerCanvas');
+        const visCtx = visCanvas.getContext('2d');
+        let isWaveActive = true;
+
+        function resizeVis() {
+            visCanvas.width = visCanvas.offsetWidth;
+            visCanvas.height = visCanvas.offsetHeight;
+        }
+        resizeVis();
+
+        function renderVisualizer() {
+            visCtx.clearRect(0, 0, visCanvas.width, visCanvas.height);
+            const bars = 40;
+            const barWidth = visCanvas.width / bars;
+
+            for (let i = 0; i < bars; i++) {
+                let barHeight;
+                if (isWaveActive) {
+                    barHeight = Math.floor(Math.random() * (visCanvas.height - 8)) + 4;
+                } else {
+                    barHeight = Math.sin(Date.now() * 0.004 + i * 0.2) * 6 + 10;
+                }
+
+                const x = i * barWidth;
+                const y = (visCanvas.height - barHeight) / 2;
+
+                visCtx.fillStyle = isWaveActive ? '#00ff66' : '#00f0ff';
+                visCtx.shadowColor = isWaveActive ? '#00ff66' : '#00f0ff';
+                visCtx.shadowBlur = 6;
+                visCtx.fillRect(x, y, barWidth - 2, barHeight);
+            }
+            requestAnimationFrame(renderVisualizer);
+        }
+        renderVisualizer();
+
+        // -------------------------------------------------------------
+        // 6. TERMINAL LOGS & COMMAND ENGINE
+        // -------------------------------------------------------------
+        const terminalScreen = document.getElementById('terminalScreen');
+        const commandInput = document.getElementById('commandInput');
+
+        commandInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleUserCommand();
+        });
+
+        function appendLog(text, colorClass = "text-emerald-400") {
+            const p = document.createElement('p');
+            p.className = `${colorClass} font-mono text-xs md:text-sm`;
+            p.innerText = text;
+            terminalScreen.appendChild(p);
+            terminalScreen.scrollTop = terminalScreen.scrollHeight;
+        }
+
+        function handleUserCommand() {
+            const text = commandInput.value.trim();
+            if (!text) return;
+
+            appendLog(`[OPERATOR]: ${text}`, "text-yellow-400 font-bold");
+            commandInput.value = '';
+
+            setTimeout(() => {
+                const lower = text.toLowerCase();
+                if (lower.includes('vlog') || lower.includes('script')) {
+                    appendLog(`[AI-ASSISTANT]: "Sumit bhai! Vlog Script Ready: 'Dosto aaj humne apne JAC Expert setup me Ol Chiki AI Terminal link kiya hai!' "`, "text-cyan-300");
+                } else if (lower.includes('iti') || lower.includes('electrical')) {
+                    appendLog(`[AI-ASSISTANT]: "ITI Electrical Core Synced! Transformer, AC/DC Motor, and Circuit Logic verified."`, "text-emerald-300");
+                } else if (lower.includes('status') || lower.includes('system')) {
+                    appendLog(`[AI-ASSISTANT]: "System Nominal. All 32 Security Channels Encrypted with Ol Chiki Protocol."`, "text-purple-300");
+                } else {
+                    appendLog(`[AI-ASSISTANT]: "Command '${text}' executed successfully. JAC Expert neural core synchronized!"`, "text-cyan-400");
+                }
+            }, 500);
+        }
+
+        // -------------------------------------------------------------
+        // 7. RIGHT ACTION BUTTON FUNCTIONS
+        // -------------------------------------------------------------
+        function triggerOverride() {
+            appendLog("[WARNING] MAXIMUM SECURITY OVERRIDE INITIATED!", "text-red-500 font-bold");
+            const ui = document.getElementById('mainUI');
+            ui.classList.add('neon-border-red');
+            setTimeout(() => ui.classList.remove('neon-border-red'), 3000);
+        }
+
+        function triggerMatrixBoost() {
+            appendLog("[SYSTEM] Boosting Matrix Rain Density...", "text-emerald-300");
+            clearInterval(matrixInterval);
+            matrixInterval = setInterval(drawMatrix, 15);
+            setTimeout(() => {
+                clearInterval(matrixInterval);
+                matrixInterval = setInterval(drawMatrix, 40);
+            }, 5000);
+        }
+
+        function triggerNeuralTest() {
+            isWaveActive = !isWaveActive;
+            const status = document.getElementById('visModeText');
+            if (isWaveActive) {
+                status.innerText = "SYNAPSE ACTIVE";
+                status.className = "text-emerald-400 font-bold";
+                appendLog("[SYSTEM] Synapse Test: High Frequency Audio Wave engaged.", "text-cyan-400");
+            } else {
+                status.innerText = "STANDBY MODE";
+                status.className = "text-gray-500 font-bold";
+                appendLog("[SYSTEM] Synapse Test: Audio Wave set to Standby.", "text-gray-400");
+            }
+        }
+
+        function triggerPurge() {
+            terminalScreen.innerHTML = '';
+            appendLog("[SYSTEM] Logs Purged. Memory Buffer Cleaned.", "text-yellow-400");
+        }
+    </script>
+</body>
+</html>
